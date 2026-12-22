@@ -105,6 +105,8 @@ Both features are per-client-IP defenses:
 
 Client IPs are determined after `trustedProxies` resolution, so requests
 traversing a trusted reverse proxy are counted against the real client.
+IPv6 clients are counted per /64 network. Rejected requests are not logged;
+the start of a lockout is.
 
 ### Enabled endpoints
 

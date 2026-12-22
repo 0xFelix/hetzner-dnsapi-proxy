@@ -26,14 +26,13 @@ func NewAuthorizer(cfg *config.Config, lockout *ratelimit.Lockout) func(http.Han
 			}
 
 			if lockout.IsBlocked(r.RemoteAddr) {
-				logLockedOut(r.RemoteAddr)
 				w.WriteHeader(http.StatusTooManyRequests)
 				return
 			}
 
 			if !CheckPermission(cfg, reqData, r.RemoteAddr) {
 				logPermissionDenied(r.RemoteAddr, reqData)
-				lockout.RecordFailure(r.RemoteAddr)
+				recordFailure(lockout, r.RemoteAddr)
 				if cfg.Auth.Method != config.AuthMethodAllowedDomains && reqData.BasicAuth {
 					w.Header().Set("WWW-Authenticate", `Basic realm="Restricted"`)
 				}
@@ -48,10 +47,14 @@ func NewAuthorizer(cfg *config.Config, lockout *ratelimit.Lockout) func(http.Han
 	}
 }
 
-func logLockedOut(remoteAddr string) {
-	addr := sanitize.LogValue(remoteAddr)
-	//nolint:gosec // value is sanitized above
-	log.Printf("client '%s' is locked out", addr)
+// recordFailure counts a failed auth and logs when it starts a lockout.
+// Requests rejected during a lockout are not logged, so a flood stays quiet.
+func recordFailure(lockout *ratelimit.Lockout, remoteAddr string) {
+	if lockout.RecordFailure(remoteAddr) {
+		addr := sanitize.LogValue(remoteAddr)
+		//nolint:gosec // value is sanitized above
+		log.Printf("client '%s' is locked out after too many failures", addr)
+	}
 }
 
 func logPermissionDenied(remoteAddr string, reqData *data.ReqData) {
