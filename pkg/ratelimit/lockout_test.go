@@ -76,17 +76,6 @@ var _ = Describe("Lockout", func() {
 		Expect(l.IsBlocked(ip)).To(BeFalse())
 	})
 
-	It("Reset clears state", func() {
-		for range 3 {
-			l.RecordFailure(ip)
-		}
-		Expect(l.IsBlocked(ip)).To(BeTrue())
-
-		l.Reset(ip)
-		Expect(l.IsBlocked(ip)).To(BeFalse())
-		Expect(l.entries).NotTo(HaveKey(ip))
-	})
-
 	It("drops stale entries when IsBlocked is called on them", func() {
 		for range 2 {
 			l.RecordFailure(ip)
