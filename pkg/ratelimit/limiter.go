@@ -44,6 +44,7 @@ func NewLimiter(ratePerSecond float64, burst int, idle time.Duration) *Limiter {
 }
 
 func (l *Limiter) Allow(key string) bool {
+	key = clientKey(key)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 

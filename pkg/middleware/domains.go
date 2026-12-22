@@ -24,7 +24,6 @@ func NewShowDomainsDirectAdmin(cfg *config.Config, lockout *ratelimit.Lockout) f
 			}
 
 			if lockout.IsBlocked(r.RemoteAddr) {
-				logLockedOut(r.RemoteAddr)
 				w.WriteHeader(http.StatusTooManyRequests)
 				return
 			}
@@ -33,7 +32,7 @@ func NewShowDomainsDirectAdmin(cfg *config.Config, lockout *ratelimit.Lockout) f
 			usesUsers := authMethodUsesUsers(cfg.Auth.Method)
 			if usesUsers && (username != "" || password != "") &&
 				!checkUserCredentials(username, password, cfg.Auth.Users) {
-				lockout.RecordFailure(r.RemoteAddr)
+				recordFailure(lockout, r.RemoteAddr)
 			}
 
 			domains := GetDomains(cfg, r.RemoteAddr, username, password)

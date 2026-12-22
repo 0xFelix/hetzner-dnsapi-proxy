@@ -90,7 +90,6 @@ func NicAuth(cfg *config.Config, lockout *ratelimit.Lockout) func(http.Handler) 
 			}
 
 			if lockout.IsBlocked(r.RemoteAddr) {
-				logLockedOut(r.RemoteAddr)
 				writeNicToken(w, http.StatusOK, nicTokenAbuse)
 				return
 			}
@@ -101,7 +100,7 @@ func NicAuth(cfg *config.Config, lockout *ratelimit.Lockout) func(http.Handler) 
 			}
 
 			logPermissionDenied(r.RemoteAddr, reqData)
-			lockout.RecordFailure(r.RemoteAddr)
+			recordFailure(lockout, r.RemoteAddr)
 			if isBadAuth(cfg, reqData) {
 				w.Header().Set("WWW-Authenticate", `Basic realm="Restricted"`)
 				writeNicToken(w, http.StatusUnauthorized, nicTokenBadAuth)

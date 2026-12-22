@@ -45,6 +45,7 @@ func NewLockout(maxAttempts int, duration, window time.Duration) *Lockout {
 }
 
 func (l *Lockout) IsBlocked(key string) bool {
+	key = clientKey(key)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -68,6 +69,7 @@ func (l *Lockout) IsBlocked(key string) bool {
 
 // RecordFailure records a failure for key. Returns true if this call triggered a lockout.
 func (l *Lockout) RecordFailure(key string) bool {
+	key = clientKey(key)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 

@@ -25,6 +25,14 @@ var _ = Describe("Lockout", func() {
 		Expect(l.IsBlocked(ip)).To(BeFalse())
 	})
 
+	It("counts IPv6 addresses of one /64 together", func() {
+		l.RecordFailure("2001:db8:1:2::1")
+		l.RecordFailure("2001:db8:1:2::2")
+		Expect(l.RecordFailure("2001:db8:1:2:ffff::3")).To(BeTrue())
+		Expect(l.IsBlocked("2001:db8:1:2::42")).To(BeTrue())
+		Expect(l.IsBlocked("2001:db8:1:3::1")).To(BeFalse())
+	})
+
 	It("does not block below the threshold", func() {
 		Expect(l.RecordFailure(ip)).To(BeFalse())
 		Expect(l.RecordFailure(ip)).To(BeFalse())
