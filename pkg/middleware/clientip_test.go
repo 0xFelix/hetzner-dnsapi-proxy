@@ -13,8 +13,9 @@ import (
 
 var _ = Describe("SetClientIP", func() {
 	const (
-		forwardedIP  = "192.0.2.7"
-		headerRealIP = "X-Real-Ip"
+		forwardedIP     = "192.0.2.7"
+		headerRealIP    = "X-Real-Ip"
+		headerForwarded = "X-Forwarded-For"
 	)
 
 	var (
@@ -70,10 +71,19 @@ var _ = Describe("SetClientIP", func() {
 		Expect(captured).To(Equal(forwardedIP))
 	})
 
-	It("honors the first X-Forwarded-For entry from a trusted proxy when X-Real-Ip is absent", func() {
+	It("honors the rightmost untrusted X-Forwarded-For entry when X-Real-Ip is absent", func() {
 		rec := run(
 			[]netip.Prefix{netip.MustParsePrefix("10.0.0.1/32")},
-			"10.0.0.1:1234", map[string]string{"X-Forwarded-For": "192.0.2.7, 10.0.0.1"},
+			"10.0.0.1:1234", map[string]string{headerForwarded: "192.0.2.7, 10.0.0.1"},
+		)
+		Expect(rec.Code).To(Equal(http.StatusOK))
+		Expect(captured).To(Equal(forwardedIP))
+	})
+
+	It("ignores X-Forwarded-For entries the client forged on the left", func() {
+		rec := run(
+			[]netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")},
+			"10.0.0.1:1234", map[string]string{headerForwarded: "6.6.6.6, 192.0.2.7, 10.0.0.2"},
 		)
 		Expect(rec.Code).To(Equal(http.StatusOK))
 		Expect(captured).To(Equal(forwardedIP))
@@ -106,8 +116,8 @@ var _ = Describe("SetClientIP", func() {
 		},
 		Entry("invalid X-Real-Ip", headerRealIP, "not-an-ip"),
 		Entry("X-Real-Ip with port", headerRealIP, "192.0.2.7:80"),
-		Entry("invalid first X-Forwarded-For", "X-Forwarded-For", "bogus, 192.0.2.7"),
-		Entry("empty first X-Forwarded-For", "X-Forwarded-For", ", 192.0.2.7"),
+		Entry("invalid rightmost X-Forwarded-For", headerForwarded, "192.0.2.7, bogus"),
+		Entry("only empty X-Forwarded-For entries", headerForwarded, " , "),
 	)
 
 	It("normalizes IPv6 addresses", func() {

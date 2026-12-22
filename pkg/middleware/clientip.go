@@ -27,8 +27,7 @@ func NewSetClientIP(trustedProxies []netip.Prefix) func(http.Handler) http.Handl
 			if slices.ContainsFunc(trustedProxies, func(p netip.Prefix) bool { return p.Contains(remote) }) {
 				ip := r.Header.Get("X-Real-Ip")
 				if ip == "" {
-					first, _, _ := strings.Cut(r.Header.Get("X-Forwarded-For"), ",")
-					ip = strings.TrimSpace(first)
+					ip = forwardedClient(r.Header.Get("X-Forwarded-For"), trustedProxies)
 				}
 				if ip != "" {
 					parsed, err := netip.ParseAddr(ip)
@@ -45,4 +44,21 @@ func NewSetClientIP(trustedProxies []netip.Prefix) func(http.Handler) http.Handl
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+// forwardedClient returns the X-Forwarded-For entry added by the nearest
+// untrusted hop: entries are read from the right, skipping trusted proxies.
+// The leftmost entries are whatever the client sent and can be forged.
+func forwardedClient(header string, trustedProxies []netip.Prefix) string {
+	for _, entry := range slices.Backward(strings.Split(header, ",")) {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		addr, err := netip.ParseAddr(entry)
+		if err != nil || !slices.ContainsFunc(trustedProxies, func(p netip.Prefix) bool { return p.Contains(addr) }) {
+			return entry
+		}
+	}
+	return ""
 }
