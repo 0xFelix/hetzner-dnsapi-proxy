@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"crypto/sha256"
 	"crypto/subtle"
 	"log"
 	"net/http"
@@ -125,8 +126,12 @@ func CheckUsers(fqdn, username, password string, users []config.User) bool {
 	return allowed == 1
 }
 
+// constantTimeEqual compares SHA-256 hashes: ConstantTimeCompare returns
+// early when the lengths differ, which would reveal the length of a
+// username or password.
 func constantTimeEqual(a, b string) int {
-	return subtle.ConstantTimeCompare([]byte(a), []byte(b))
+	ha, hb := sha256.Sum256([]byte(a)), sha256.Sum256([]byte(b))
+	return subtle.ConstantTimeCompare(ha[:], hb[:])
 }
 
 func IsSubDomain(sub, parent string) bool {
