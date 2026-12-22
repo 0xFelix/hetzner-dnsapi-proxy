@@ -31,12 +31,9 @@ func NewShowDomainsDirectAdmin(cfg *config.Config, lockout *ratelimit.Lockout) f
 
 			username, password, _ := r.BasicAuth()
 			usesUsers := authMethodUsesUsers(cfg.Auth.Method)
-			if usesUsers && (username != "" || password != "") {
-				if checkUserCredentials(username, password, cfg.Auth.Users) {
-					lockout.Reset(r.RemoteAddr)
-				} else {
-					lockout.RecordFailure(r.RemoteAddr)
-				}
+			if usesUsers && (username != "" || password != "") &&
+				!checkUserCredentials(username, password, cfg.Auth.Users) {
+				lockout.RecordFailure(r.RemoteAddr)
 			}
 
 			domains := GetDomains(cfg, r.RemoteAddr, username, password)

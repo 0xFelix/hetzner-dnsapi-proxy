@@ -40,7 +40,8 @@ func NewAuthorizer(cfg *config.Config, lockout *ratelimit.Lockout) func(http.Han
 				return
 			}
 
-			lockout.Reset(r.RemoteAddr)
+			// Failures are not cleared on success: otherwise a user could guess
+			// other users' passwords endlessly by logging in between guesses.
 			next.ServeHTTP(w, r)
 		})
 	}

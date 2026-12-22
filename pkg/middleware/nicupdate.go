@@ -96,7 +96,6 @@ func NicAuth(cfg *config.Config, lockout *ratelimit.Lockout) func(http.Handler) 
 			}
 
 			if CheckPermission(cfg, reqData, r.RemoteAddr) {
-				lockout.Reset(r.RemoteAddr)
 				next.ServeHTTP(w, r)
 				return
 			}

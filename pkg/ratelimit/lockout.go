@@ -20,7 +20,8 @@ type lockoutEntry struct {
 }
 
 // Lockout locks out a key for Duration after MaxAttempts failures within
-// Window. A successful auth must call Reset to clear the counter.
+// Window. Failures only expire with the window; a successful auth does not
+// clear them, so valid credentials cannot be used to reset the counter.
 type Lockout struct {
 	mu          sync.Mutex
 	entries     map[string]*lockoutEntry
@@ -94,12 +95,6 @@ func (l *Lockout) RecordFailure(key string) bool {
 		return true
 	}
 	return false
-}
-
-func (l *Lockout) Reset(key string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	delete(l.entries, key)
 }
 
 func (l *Lockout) shouldSweep(now time.Time) bool {

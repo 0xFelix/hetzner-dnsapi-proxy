@@ -220,18 +220,16 @@ var _ = Describe("NewShowDomainsDirectAdmin", func() {
 		Expect(lockout.IsBlocked(ip)).To(BeTrue())
 	})
 
-	It("resets the failure counter after a successful auth", func() {
+	It("does not reset the failure counter after a successful auth", func() {
 		run(username, "wrong")
 		run(username, "wrong")
 
 		rec := run(username, password)
 		Expect(rec.Code).To(Equal(http.StatusOK))
 
-		// Two more bad attempts must still not trigger the lockout because
-		// the counter was reset.
+		// A successful login in between must not let another guess through.
 		run(username, "wrong")
-		run(username, "wrong")
-		Expect(lockout.IsBlocked(ip)).To(BeFalse())
+		Expect(lockout.IsBlocked(ip)).To(BeTrue())
 	})
 
 	It("does not record failures in allowedDomains mode", func() {

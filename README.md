@@ -98,9 +98,9 @@ Both features are per-client-IP defenses:
 - `rateLimit` is a token-bucket throttle applied to every endpoint. Requests
   above `burst` refill at `rps` tokens per second. Excess requests get
   HTTP 429 (or the DynDNS2 `abuse` token on `/nic/update`).
-- `lockout` tracks consecutive auth failures. After `maxAttempts` failures
-  within `windowSeconds`, the client IP is locked out for `durationSeconds`.
-  A successful auth clears the counter. Partial failures outside the window
+- `lockout` tracks auth failures. After `maxAttempts` failures within
+  `windowSeconds`, the client IP is locked out for `durationSeconds`. A
+  successful auth does not clear the counter; failures outside the window
   are forgotten.
 
 Client IPs are determined after `trustedProxies` resolution, so requests
