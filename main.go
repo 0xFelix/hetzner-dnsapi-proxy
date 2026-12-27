@@ -16,6 +16,7 @@ import (
 
 func main() {
 	configFile := flag.String("c", "", "Path to config file")
+	healthcheck := flag.Bool("healthcheck", false, "Check the health of the running server and exit, with 0 if healthy and 1 otherwise")
 	flag.Parse()
 
 	var (
@@ -31,6 +32,12 @@ func main() {
 	}
 	if err != nil {
 		log.Fatal(err)
+	}
+	if *healthcheck {
+		if err := app.Healthcheck(cfg.ListenAddr); err != nil {
+			log.Fatalf("Healthcheck failed: %v", err)
+		}
+		return
 	}
 	log.Printf("Enabled endpoints: %s", strings.Join(cfg.Endpoints.Enabled(), ", "))
 	log.Printf("Authorization method set to: %s", cfg.Auth.Method)
