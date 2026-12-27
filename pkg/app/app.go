@@ -43,6 +43,8 @@ func New(cfg *config.Config) http.Handler {
 	rl := middleware.NewRateLimit(limiter, middleware.RateLimitExceeded)
 
 	mux := http.NewServeMux()
+	// Not wrapped in handle, so that periodic probes don't flood the log.
+	mux.Handle("GET /healthz", middleware.SecurityHeaders(middleware.StatusOk(nil)))
 	if cfg.Endpoints.Plain {
 		mux.Handle("GET /plain/update",
 			handle(cfg, rl, middleware.BindPlain, authorizer, updater, middleware.StatusOk))

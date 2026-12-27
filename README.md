@@ -95,9 +95,9 @@ authorizes that exact name - subdomains will be rejected.
 
 Both features are per-client-IP defenses:
 
-- `rateLimit` is a token-bucket throttle applied to every endpoint. Requests
-  above `burst` refill at `rps` tokens per second. Excess requests get
-  HTTP 429 (or the DynDNS2 `abuse` token on `/nic/update`).
+- `rateLimit` is a token-bucket throttle applied to every endpoint except
+  `/healthz`. Requests above `burst` refill at `rps` tokens per second. Excess
+  requests get HTTP 429 (or the DynDNS2 `abuse` token on `/nic/update`).
 - `lockout` tracks auth failures. After `maxAttempts` failures within
   `windowSeconds`, the client IP is locked out for `durationSeconds`. A
   successful auth does not clear the counter; failures outside the window
@@ -165,6 +165,34 @@ Note that permissions (`auth.allowedDomains`, `auth.users`) are checked per
 name only, not per record type. Any user that may update a name can therefore
 set every allowed record type on that name through the `records` endpoint, so
 restrict `recordTypes` to what you actually need.
+
+### Healthcheck
+
+GET `/healthz` returns `200 OK` while the server is running. It is always
+enabled, needs no authorization, is not rate limited or logged and does not
+check the Hetzner API.
+
+The container image has no shell or curl, so the binary can check the endpoint
+itself with `-healthcheck`. It reads the same configuration as the server,
+queries `/healthz` on the configured listen address and exits with 0 if healthy
+and 1 otherwise. If the server is started with `-c`, pass the same `-c` to the
+healthcheck. The JSON array form is required, as a plain string would be run in
+a shell.
+
+Podman Quadlet:
+
+```ini
+[Container]
+HealthCmd=["/hetzner-dnsapi-proxy","-healthcheck"]
+# With a config file:
+# HealthCmd=["/hetzner-dnsapi-proxy","-c","/config.yaml","-healthcheck"]
+```
+
+`podman run`:
+
+```sh
+--health-cmd '["/hetzner-dnsapi-proxy","-healthcheck"]'
+```
 
 ### Security headers
 
